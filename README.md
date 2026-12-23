@@ -20,6 +20,8 @@
 - [Vehicle Images](https://carsxe.com/vehicle-images)
 - [Vehicle Recalls](https://carsxe.com/vehicle-recalls)
 - [Vehicle Market Value](https://carsxe.com/vehicle-market-value)
+- [Recall Campaign](https://carsxe.com/recalls-campaigns)
+- [Vehicle TCO](https://carsxe.com/vehicle-tco)
 
 ---
 
@@ -68,7 +70,7 @@ console.log(vehicle.input.vin);
 
 The CarsXE API provides the following endpoint:
 
-`specs` – Decode VIN & get full vehicle specifications ([Vehicle Specifications](https://carsxe.com/vehicle-specifications))
+`specs` – Decode VIN & get full vehicle specifications (optional: `deepdata`, `intl: 'true'` to fall back to the international decoder for non-US vehicles) ([Vehicle Specifications](https://carsxe.com/vehicle-specifications))
 
 `internationalVinDecoder` – Decode VIN with worldwide support ([International VIN Decoder](https://carsxe.com/international-vin-decoder))
 
@@ -76,11 +78,11 @@ The CarsXE API provides the following endpoint:
 
 `marketvalue` – Estimate vehicle market value based on VIN (optional: `state`, `mileage`, `condition`) ([Vehicle Market Value](https://carsxe.com/vehicle-market-value))
 
-`history` – Retrieve vehicle history (ownership, accidents, etc.) ([Vehicle History](https://carsxe.com/vehicle-history))
+`history` – Retrieve vehicle history (ownership, accidents, etc.; optional `lienTheft: 'true'` adds lien and theft results) ([Vehicle History](https://carsxe.com/vehicle-history))
 
 `images` – Fetch images by make, model, year, trim ([Vehicle Images](https://carsxe.com/vehicle-images))
 
-`recalls` – Get safety recall data for a VIN ([Vehicle Recalls](https://carsxe.com/vehicle-recalls))
+`recalls` – Get safety recall data for a VIN (optional `country`: `us`, `ca`, `mx`, `auto`) ([Vehicle Recalls](https://carsxe.com/vehicle-recalls))
 
 `recallsYmm` / `recallsByYmm` – Get safety recalls by year, make, and model (no VIN required) ([Vehicle Recalls](https://carsxe.com/vehicle-recalls))
 
@@ -92,13 +94,41 @@ The CarsXE API provides the following endpoint:
 
 `recallsBatchDownload` – Download completed bulk recalls results as CSV by `batchId` ([Vehicle Recalls](https://carsxe.com/vehicle-recalls))
 
+`recallsCampaigns` – Look up a manufacturer recall campaign code (`make`, `code`) ([Recall Campaign](https://carsxe.com/recalls-campaigns))
+
+`recallsCampaignsBulk` – Look up 1 to 100 campaign codes for one make (`make`, `codes[]`) ([Recall Campaign](https://carsxe.com/recalls-campaigns))
+
+`vehicleDimensions` – Get measurements, parking category and weight class by exactly one of: `vin`; `plate` + `state` (US); or `year` + `make` + `model` + `trim`
+
+`vehicleClassify` – Get the same dimensions data from a photo of one US plate (`imageUrl`)
+
+`vehicleTco` – Project total cost of ownership (`vin`, `zip`, `annual_miles`, optional `years`). Available on request ([Vehicle TCO](https://carsxe.com/vehicle-tco))
+
+`collateralScore` – Score vehicle collateral risk for lenders (`vin`, `mileage`, `zip`, optional `loan_term_months`). Available on request
+
+`collateralScoreBatchSubmit` – Score 1 to 500 vehicles in one batch (`vehicles[]`, optional `webhook_url`). Available on request
+
+`collateralScoreBatchStatus` – Get collateral score batch progress and results by `batch_id`
+
+`watchlistRegister` – Monitor 1 to 25 VINs and get webhooks for recall and value changes (`vins[]`, `events[]`, `webhook_url`, optional `value_alert`, `metadata`). VIN Watchlist requires credit billing
+
+`watchlistUnregister` – Stop monitoring 1 to 25 VINs (`vins[]`)
+
+`watchlist` – List monitored VINs (optional `limit`, `cursor`)
+
+`watchlistDashboard` – Get a summary of the monitored fleet
+
+`watchlistTest` – Send a test webhook event for a registered `vin`
+
+`watchlistEvents` – List webhook events and delivery status (optional `limit`, `cursor`)
+
 `plateImageRecognition` – Read & decode plates from images ([Vehicle Plate Decoder](https://carsxe.com/vehicle-plate-decoder))
 
 <img alt="Plate recognition sample" src="https://imagedelivery.net/moyiiSImjJPI_EZVxNMBBw/f49aed53-d736-4370-f3f4-97418841c800/public" width="280" />
 
 `vinOcr` – Extract VINs from images using OCR
 
-`yearMakeModel` – Query vehicle by year, make, model and trim (optional)
+`yearMakeModel` – Query vehicle by year, make, model and trim (optional); set `exact_match: true` to turn off fuzzy matching
 
 `ymmOptions` – Populate year/make/model/trim/variant dropdown options (`dimension?`, `year?`, `make?`, `model?`, `trim?`)
 
@@ -141,6 +171,38 @@ const batch = await carsxe.recallsBatchSubmit({
 const batchStatus = await carsxe.recallsBatchStatus({ batchId: batch.data.batchId });
 const batchResults = await carsxe.recallsBatchResults({ batchId: batch.data.batchId });
 const batchCsv = await carsxe.recallsBatchDownload({ batchId: batch.data.batchId });
+
+// Recall Campaign — one code, or up to 100 codes for one make
+const campaign = await carsxe.recallsCampaigns({ make: 'volkswagen', code: '37M2' });
+const campaigns = await carsxe.recallsCampaignsBulk({ make: 'volkswagen', codes: ['37M2', '37M3'] });
+
+// Vehicle Dimensions — by VIN, US plate + state, or year/make/model/trim
+const dimensions = await carsxe.vehicleDimensions({ vin: '3TMKB5FNXRM012539' });
+
+// Vehicle Classify — dimensions from a photo of one US plate
+const classified = await carsxe.vehicleClassify({ imageUrl: 'https://example.com/us-plate.jpg' });
+
+// Vehicle Total Cost of Ownership (available on request)
+const tco = await carsxe.vehicleTco({ vin: '4T1BF1FK6HU280187', zip: '20878', annual_miles: 12000 });
+
+// Collateral Score (available on request)
+const vehicle = { vin: '3TMKB5FNXRM012539', mileage: 42000, zip: '20878', loan_term_months: 48 };
+const collateral = await carsxe.collateralScore(vehicle);
+const scoreBatch = await carsxe.collateralScoreBatchSubmit({ vehicles: [vehicle] });
+const scoreResults = await carsxe.collateralScoreBatchStatus({ batch_id: scoreBatch.batch_id });
+
+// VIN Watchlist (requires credit billing) — store the webhook_secret returned for each VIN
+const registered = await carsxe.watchlistRegister({
+  vins: ['1HGCV1F34LA000001'],
+  events: ['recall_new', 'recall_remedy_available', 'value_shift'],
+  webhook_url: 'https://example.com/webhooks/carsxe-watchlist',
+  value_alert: { interval_days: 7, threshold_percent: 8, comparison_days: 30 },
+});
+const watched = await carsxe.watchlist({ limit: 25 });
+const fleet = await carsxe.watchlistDashboard();
+await carsxe.watchlistTest({ vin: '1HGCV1F34LA000001' });
+const events = await carsxe.watchlistEvents({ limit: 25 });
+await carsxe.watchlistUnregister({ vins: ['1HGCV1F34LA000001'] });
 
 // Plate Image Recognition
 const plateImg = await carsxe.plateImageRecognition({ imageUrl: 'https://imagedelivery.net/moyiiSImjJPI_EZVxNMBBw/f49aed53-d736-4370-f3f4-97418841c800/public' });

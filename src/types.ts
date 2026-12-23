@@ -3,6 +3,17 @@ export type VinInput = {
   vin: string;
 };
 
+// Input for Vehicle History
+export type HistoryInput = VinInput & {
+  // Attach lien and theft results to the same response
+  lienTheft?: 'true' | '1';
+};
+
+// Input for Recalls by VIN
+export type RecallsInput = VinInput & {
+  country?: 'us' | 'ca' | 'mx' | 'auto';
+};
+
 // Input for Market Value endpoint
 export type MarketValueInput = {
   vin: string;
@@ -14,6 +25,8 @@ export type MarketValueInput = {
 export type SpecsInput = {
   vin: string;
   deepdata?: string;
+  // Opt in to the international VIN decoder when the standard decode finds no vehicle
+  intl?: 'true' | '1';
   disableIntVINDecoding?: string;
 };
 
@@ -36,7 +49,8 @@ export type ImageInput = {
   angle?: 'front' | 'side' | 'back';
   photoType?: 'interior' | 'exterior' | 'engine';
   size?: 'Small' | 'Medium' | 'Large' | 'Wallpaper' | 'All';
-  license?: 'Public' | 'Share' | 'ShareCommercially' | 'Modify' | 'ModifyCommercially';
+  // A preset, or a comma-separated list of labels such as 'cc_publicdomain,cc_attribute'
+  license?: 'Public' | 'Share' | 'ShareCommercially' | 'Modify' | 'ModifyCommercially' | (string & {});
 };
 
 // Input for OBD Code Decoder
@@ -60,6 +74,7 @@ export type YearMakeModelInput = {
   make: string;
   model: string;
   trim?: string;
+  exact_match?: boolean;
 };
 
 // Input for Recalls by Year/Make/Model
@@ -80,6 +95,83 @@ export type RecallsBatchSubmitInput = {
 // Input for Recalls Batch status / results / download
 export type RecallsBatchIdInput = {
   batchId: string;
+};
+
+// Input for Recall Campaign lookup
+export type RecallsCampaignsInput = {
+  make: string;
+  code: string;
+};
+
+// Input for Bulk Campaign Lookup (1 to 100 codes for one make)
+export type RecallsCampaignsBulkInput = {
+  make: string;
+  codes: string[];
+};
+
+// Input for Vehicle Dimensions: exactly one of VIN, US plate + state, or year/make/model/trim
+export type VehicleDimensionsInput =
+  | { vin: string }
+  | { plate: string; state: string }
+  | { year: string; make: string; model: string; trim: string };
+
+// Input for Vehicle Classify (public image URL showing one US plate)
+export type VehicleClassifyInput = {
+  imageUrl: string;
+};
+
+// Input for Vehicle Total Cost of Ownership
+export type VehicleTcoInput = {
+  vin: string;
+  zip: string;
+  annual_miles: number;
+  years?: number;
+};
+
+// Input for Collateral Score
+export type CollateralScoreInput = {
+  vin: string;
+  mileage: number;
+  zip: string;
+  loan_term_months?: number;
+};
+
+// Input for Collateral Score Batch submit (1 to 500 vehicles)
+export type CollateralScoreBatchSubmitInput = {
+  vehicles: CollateralScoreInput[];
+  webhook_url?: string;
+};
+
+// Input for Collateral Score Batch status and results
+export type CollateralScoreBatchIdInput = {
+  batch_id: string;
+};
+
+export type WatchlistEventType = 'recall_new' | 'recall_remedy_available' | 'value_shift';
+
+// Input for VIN Watchlist register (1 to 25 VINs)
+export type WatchlistRegisterInput = {
+  vins: string[];
+  events: WatchlistEventType[];
+  webhook_url: string;
+  metadata?: Record<string, any>;
+  // Only valid with the value_shift event
+  value_alert?: {
+    interval_days?: number;
+    threshold_percent?: number;
+    comparison_days?: number;
+  };
+};
+
+// Input for VIN Watchlist unregister (1 to 25 VINs)
+export type WatchlistUnregisterInput = {
+  vins: string[];
+};
+
+// Input for VIN Watchlist paginated lists
+export type WatchlistPageInput = {
+  limit?: number;
+  cursor?: string;
 };
 
 // Input for Year/Make/Model Options dropdowns
