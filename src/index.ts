@@ -13,10 +13,6 @@ import {
   RecallsBatchSubmitInput,
   RecallsBatchIdInput,
   YmmOptionsInput,
-  OwnershipVinInput,
-  OwnershipPersonInput,
-  OwnershipAddressInput,
-  OwnershipZipInput,
 } from './types';
 
 export const Greeter = (name: string) => `CarsXE API says hello ${name}!`;
@@ -168,26 +164,6 @@ export class CarsXE {
 
   public async obdcodesdecoder(params: ObdcodesdecoderInput) {
     const res = await fetch(this.buildUrl('obdcodesdecoder', { ...params }));
-    return res.json();
-  }
-
-  public async ownershipVin(params: OwnershipVinInput) {
-    const res = await fetch(this.buildUrl('v1/ownership/vin', { ...params }));
-    return res.json();
-  }
-
-  public async ownershipPerson(params: OwnershipPersonInput) {
-    const res = await fetch(this.buildUrl('v1/ownership/person', { ...params }));
-    return res.json();
-  }
-
-  public async ownershipAddress(params: OwnershipAddressInput) {
-    const res = await fetch(this.buildUrl('v1/ownership/address', { ...params }));
-    return res.json();
-  }
-
-  public async ownershipZip(params: OwnershipZipInput) {
-    const res = await fetch(this.buildUrl('v1/ownership/zip', { ...params }));
     return res.json();
   }
 }
