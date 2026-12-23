@@ -1,6 +1,8 @@
 import fetch from 'node-fetch';
 import {
   VinInput,
+  HistoryInput,
+  RecallsInput,
   MarketValueInput,
   SpecsInput,
   PlateDecoderParams,
@@ -12,6 +14,17 @@ import {
   RecallsYmmInput,
   RecallsBatchSubmitInput,
   RecallsBatchIdInput,
+  RecallsCampaignsInput,
+  RecallsCampaignsBulkInput,
+  VehicleDimensionsInput,
+  VehicleClassifyInput,
+  VehicleTcoInput,
+  CollateralScoreInput,
+  CollateralScoreBatchSubmitInput,
+  CollateralScoreBatchIdInput,
+  WatchlistRegisterInput,
+  WatchlistUnregisterInput,
+  WatchlistPageInput,
   YmmOptionsInput,
   OwnershipVinInput,
   OwnershipPersonInput,
@@ -40,6 +53,17 @@ export class CarsXE {
     return url.toString();
   }
 
+  private async sendJson(method: 'POST' | 'DELETE', endpoint: string, body: Record<string, any>) {
+    const res = await fetch(this.buildUrl(endpoint, {}), {
+      method,
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(body),
+    });
+    return res.json();
+  }
+
   public async specs(params: SpecsInput) {
     const res = await fetch(this.buildUrl('specs', { ...params }));
     return res.json();
@@ -50,12 +74,12 @@ export class CarsXE {
     return res.json();
   }
 
-  public async history(params: VinInput) {
+  public async history(params: HistoryInput) {
     const res = await fetch(this.buildUrl('history', { ...params }));
     return res.json();
   }
 
-  public async recalls(params: VinInput) {
+  public async recalls(params: RecallsInput) {
     const res = await fetch(this.buildUrl('v1/recalls', { ...params }));
     return res.json();
   }
@@ -101,6 +125,69 @@ export class CarsXE {
   public async recallsBatchDownload(params: RecallsBatchIdInput) {
     const res = await fetch(this.buildUrl('v1/recalls-batch/download', { ...params }));
     return res.text();
+  }
+
+  public async recallsCampaigns(params: RecallsCampaignsInput) {
+    const res = await fetch(this.buildUrl('v1/recalls-campaigns', { ...params }));
+    return res.json();
+  }
+
+  public async recallsCampaignsBulk(params: RecallsCampaignsBulkInput) {
+    return this.sendJson('POST', 'v1/recalls-campaigns/bulk', params);
+  }
+
+  public async vehicleDimensions(params: VehicleDimensionsInput) {
+    const res = await fetch(this.buildUrl('v1/vehicle/dimensions', { ...params }));
+    return res.json();
+  }
+
+  public async vehicleClassify(params: VehicleClassifyInput) {
+    return this.sendJson('POST', 'v1/vehicle/classify', { upload_url: params.imageUrl });
+  }
+
+  public async vehicleTco(params: VehicleTcoInput) {
+    const res = await fetch(this.buildUrl('v1/vehicle/tco', { ...params }));
+    return res.json();
+  }
+
+  public async collateralScore(params: CollateralScoreInput) {
+    return this.sendJson('POST', 'v1/vehicle/collateral-score', params);
+  }
+
+  public async collateralScoreBatchSubmit(params: CollateralScoreBatchSubmitInput) {
+    return this.sendJson('POST', 'v1/vehicle/collateral-score/batch', params);
+  }
+
+  public async collateralScoreBatchStatus(params: CollateralScoreBatchIdInput) {
+    const res = await fetch(this.buildUrl('v1/vehicle/collateral-score/batch', { ...params }));
+    return res.json();
+  }
+
+  public async watchlist(params: WatchlistPageInput = {}) {
+    const res = await fetch(this.buildUrl('v1/watchlist', { ...params }));
+    return res.json();
+  }
+
+  public async watchlistRegister(params: WatchlistRegisterInput) {
+    return this.sendJson('POST', 'v1/watchlist/register', params);
+  }
+
+  public async watchlistUnregister(params: WatchlistUnregisterInput) {
+    return this.sendJson('DELETE', 'v1/watchlist/unregister', params);
+  }
+
+  public async watchlistDashboard() {
+    const res = await fetch(this.buildUrl('v1/watchlist/dashboard', {}));
+    return res.json();
+  }
+
+  public async watchlistTest(params: VinInput) {
+    return this.sendJson('POST', 'v1/watchlist/test', params);
+  }
+
+  public async watchlistEvents(params: WatchlistPageInput = {}) {
+    const res = await fetch(this.buildUrl('v1/watchlist/events', { ...params }));
+    return res.json();
   }
 
   public async internationalVinDecoder(params: VinInput) {

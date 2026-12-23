@@ -73,6 +73,109 @@ describe('CarsXE new endpoints', () => {
     expect(csv).toBe('vin,hasRecalls\n');
   });
 
+  // [method, params, HTTP method, path, expected query params, expected JSON body]
+  const vin = '3TMKB5FNXRM012539';
+  const score = { vin, mileage: 42000, zip: '02108', loan_term_months: 48 };
+  const registration = {
+    vins: [vin],
+    events: ['recall_new', 'value_shift'],
+    webhook_url: 'https://example.com/hook',
+    value_alert: { interval_days: 7 },
+    metadata: { fleet_id: 'a' },
+  };
+  it.each<[string, any, string, string, Record<string, string>, any]>([
+    [
+      'recallsCampaigns',
+      { make: 'volkswagen', code: '37M2' },
+      'GET',
+      'v1/recalls-campaigns',
+      { make: 'volkswagen', code: '37M2' },
+      undefined,
+    ],
+    [
+      'recallsCampaignsBulk',
+      { make: 'volkswagen', codes: ['37M2', '37M2'] },
+      'POST',
+      'v1/recalls-campaigns/bulk',
+      {},
+      { make: 'volkswagen', codes: ['37M2', '37M2'] },
+    ],
+    ['vehicleDimensions', { vin }, 'GET', 'v1/vehicle/dimensions', { vin }, undefined],
+    [
+      'vehicleDimensions',
+      { plate: '7XER187', state: 'CA' },
+      'GET',
+      'v1/vehicle/dimensions',
+      { plate: '7XER187', state: 'CA' },
+      undefined,
+    ],
+    [
+      'vehicleClassify',
+      { imageUrl: 'https://example.com/a.jpg' },
+      'POST',
+      'v1/vehicle/classify',
+      {},
+      { upload_url: 'https://example.com/a.jpg' },
+    ],
+    [
+      'vehicleTco',
+      { vin, zip: '02108', annual_miles: 12000, years: 3 },
+      'GET',
+      'v1/vehicle/tco',
+      { vin, zip: '02108', annual_miles: '12000', years: '3' },
+      undefined,
+    ],
+    ['collateralScore', score, 'POST', 'v1/vehicle/collateral-score', {}, score],
+    [
+      'collateralScoreBatchSubmit',
+      { vehicles: [score] },
+      'POST',
+      'v1/vehicle/collateral-score/batch',
+      {},
+      { vehicles: [score] },
+    ],
+    [
+      'collateralScoreBatchStatus',
+      { batch_id: 'csb_1' },
+      'GET',
+      'v1/vehicle/collateral-score/batch',
+      { batch_id: 'csb_1' },
+      undefined,
+    ],
+    ['watchlist', undefined, 'GET', 'v1/watchlist', {}, undefined],
+    ['watchlist', { limit: 10, cursor: 'c' }, 'GET', 'v1/watchlist', { limit: '10', cursor: 'c' }, undefined],
+    ['watchlistRegister', registration, 'POST', 'v1/watchlist/register', {}, registration],
+    ['watchlistUnregister', { vins: [vin] }, 'DELETE', 'v1/watchlist/unregister', {}, { vins: [vin] }],
+    ['watchlistDashboard', undefined, 'GET', 'v1/watchlist/dashboard', {}, undefined],
+    ['watchlistTest', { vin }, 'POST', 'v1/watchlist/test', {}, { vin }],
+    ['watchlistEvents', { limit: 5 }, 'GET', 'v1/watchlist/events', { limit: '5' }, undefined],
+    ['specs', { vin, intl: 'true' }, 'GET', 'specs', { vin, intl: 'true' }, undefined],
+    ['history', { vin, lienTheft: 'true' }, 'GET', 'history', { vin, lienTheft: 'true' }, undefined],
+    ['recalls', { vin, country: 'ca' }, 'GET', 'v1/recalls', { vin, country: 'ca' }, undefined],
+    [
+      'yearMakeModel',
+      { year: '2023', make: 'Toyota', model: 'Camry', exact_match: true },
+      'GET',
+      'v1/ymm',
+      { year: '2023', make: 'Toyota', model: 'Camry', exact_match: 'true' },
+      undefined,
+    ],
+  ])('%s(%j) sends %s /%s', async (name, params, method, path, query, body) => {
+    await expect((carsxe as any)[name](params)).resolves.toEqual({ success: true });
+
+    const [requestUrl, init] = mockedFetch.mock.calls[0];
+    const url = new URL(requestUrl);
+    expect(`${url.origin}${url.pathname}`).toBe(`https://api.carsxe.com/${path}`);
+    expect(Object.fromEntries(url.searchParams)).toEqual({ key: 'TEST_KEY', source: 'npm', ...query });
+    expect(init?.method ?? 'GET').toBe(method);
+    if (body === undefined) {
+      expect(init).toBeUndefined();
+    } else {
+      expect(init.headers).toEqual({ 'Content-Type': 'application/json' });
+      expect(JSON.parse(init.body)).toEqual(body);
+    }
+  });
+
   it('ymmOptions GET /v1/ymm-options', async () => {
     await carsxe.ymmOptions({ dimension: 'models', year: '2023', make: 'Toyota' });
     expect(lastUrl()).toContain('/v1/ymm-options');
