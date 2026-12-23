@@ -90,38 +90,3 @@ export type YmmOptionsInput = {
   model?: string;
   trim?: string;
 };
-
-// Input for Ownership by VIN
-export type OwnershipVinInput = {
-  vin: string;
-  include?: string;
-};
-
-// Input for Ownership by person
-export type OwnershipPersonInput = {
-  first_name: string;
-  last_name: string;
-  address: string;
-  zip: string;
-  include?: string;
-};
-
-// Input for Ownership by address
-export type OwnershipAddressInput = {
-  address: string;
-  zip: string;
-  include?: string;
-  variant?: string;
-};
-
-// Input for Ownership by ZIP
-export type OwnershipZipInput = {
-  zip: string;
-  gender?: string;
-  min_age?: string | number;
-  max_age?: string | number;
-  income?: string;
-  page?: string | number;
-  limit?: string | number;
-  include?: string;
-};

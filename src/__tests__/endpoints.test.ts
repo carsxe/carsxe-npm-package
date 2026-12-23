@@ -80,36 +80,4 @@ describe('CarsXE new endpoints', () => {
     expect(lastUrl()).toContain('year=2023');
     expect(lastUrl()).toContain('make=Toyota');
   });
-
-  it('ownership lookups use documented paths and params', async () => {
-    await carsxe.ownershipVin({ vin: '1FT8X3BT0BEA61538', include: 'demographics' });
-    expect(lastUrl()).toContain('/v1/ownership/vin');
-    expect(lastUrl()).toContain('vin=1FT8X3BT0BEA61538');
-    expect(lastUrl()).toContain('include=demographics');
-
-    mockedFetch.mockClear();
-    await carsxe.ownershipPerson({
-      first_name: 'John',
-      last_name: 'Sample',
-      address: '123 Example St',
-      zip: '90210',
-    });
-    expect(lastUrl()).toContain('/v1/ownership/person');
-    expect(lastUrl()).toContain('first_name=John');
-    expect(lastUrl()).toContain('last_name=Sample');
-    expect(lastUrl()).toContain('zip=90210');
-
-    mockedFetch.mockClear();
-    await carsxe.ownershipAddress({ address: '123 Example St', zip: '90210', variant: 'vehicle_history' });
-    expect(lastUrl()).toContain('/v1/ownership/address');
-    expect(lastUrl()).toContain('variant=vehicle_history');
-
-    mockedFetch.mockClear();
-    await carsxe.ownershipZip({ zip: '90210', gender: 'F', min_age: 45, page: 1, limit: 15 });
-    expect(lastUrl()).toContain('/v1/ownership/zip');
-    expect(lastUrl()).toContain('gender=F');
-    expect(lastUrl()).toContain('min_age=45');
-    expect(lastUrl()).toContain('page=1');
-    expect(lastUrl()).toContain('limit=15');
-  });
 });

@@ -106,14 +106,6 @@ The CarsXE API provides the following endpoint:
 
 `lienAndTheft` – Check for liens and theft records by VIN
 
-`ownershipVin` – Look up registered owner(s) by VIN (optional `include`)
-
-`ownershipPerson` – Look up a person by name and address (`first_name`, `last_name`, `address`, `zip`, optional `include`)
-
-`ownershipAddress` – Look up residents at an address (`address`, `zip`, optional `include`, `variant`)
-
-`ownershipZip` – Search people in a ZIP (`zip`, optional `gender`, `min_age`, `max_age`, `income`, `page`, `limit`, `include`)
-
 To use any of these endpoint methods, call the method and provide the necessary parameters, as shown in the following examples:
 
 ```js
@@ -167,17 +159,6 @@ const obd = await carsxe.obdcodesdecoder({ code: 'P0115' });
 
 // Lien and Theft Check
 const lienTheft = await carsxe.lienAndTheft({ vin: '2C3CDXFG1FH762860' });
-
-// Ownership (Enterprise)
-const ownerByVin = await carsxe.ownershipVin({ vin: '1FT8X3BT0BEA61538' });
-const ownerByPerson = await carsxe.ownershipPerson({
-  first_name: 'John',
-  last_name: 'Sample',
-  address: '123 Example St',
-  zip: '90210',
-});
-const ownerByAddress = await carsxe.ownershipAddress({ address: '123 Example St', zip: '90210' });
-const ownerByZip = await carsxe.ownershipZip({ zip: '90210', gender: 'F', page: 1, limit: 15 });
 ```
 
 In these examples, each endpoint method is called with the necessary parameters, and the results are returned through a callback function. The callback function receives two arguments: an error object (if an error occurred) and the data returned by the endpoint. The data can then be used in your code as needed.
