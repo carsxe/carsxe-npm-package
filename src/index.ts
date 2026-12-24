@@ -230,7 +230,6 @@ export class CarsXE {
         image: params.imageUrl,
       }),
     });
-    console.log('Request URL:', url.toString());
     return res.json();
   }
 

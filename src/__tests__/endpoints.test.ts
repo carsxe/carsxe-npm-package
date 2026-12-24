@@ -176,6 +176,16 @@ describe('CarsXE new endpoints', () => {
     }
   });
 
+  it('vinOcr does not log the request URL or API key', async () => {
+    const log = jest.spyOn(console, 'log').mockImplementation(() => undefined);
+    try {
+      await carsxe.vinOcr({ imageUrl: 'https://example.com/vin.jpg' });
+      expect(log).not.toHaveBeenCalled();
+    } finally {
+      log.mockRestore();
+    }
+  });
+
   it('ymmOptions GET /v1/ymm-options', async () => {
     await carsxe.ymmOptions({ dimension: 'models', year: '2023', make: 'Toyota' });
     expect(lastUrl()).toContain('/v1/ymm-options');
