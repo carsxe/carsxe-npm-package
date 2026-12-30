@@ -1,4 +1,4 @@
-import fetch from 'node-fetch';
+import fetch, { RequestInit } from 'node-fetch';
 import {
   VinInput,
   HistoryInput,
@@ -49,40 +49,58 @@ export class CarsXE {
     return url.toString();
   }
 
+  /** Errors can hold the API key, in the full URL or in a quoted response body. Remove it before rethrowing. */
+  private async request(url: string, init?: RequestInit, bodyType: 'json' | 'text' = 'json'): Promise<any> {
+    try {
+      const res = await fetch(url, init);
+      return await res[bodyType]();
+    } catch (error) {
+      const key = this.apiKey;
+      const encoded = new URLSearchParams({ key }).toString().slice('key='.length);
+      const secrets = key ? [encoded, encodeURIComponent(key), key] : [];
+      const clean = (text: string) =>
+        secrets
+          .reduce((result, secret) => result.split(secret).join('[REDACTED]'), text)
+          .replace(/[?#]\S*=\S*?(?=:?\s|$)/g, '');
+      const seen: any[] = [];
+      for (let err: any = error; err && typeof err === 'object' && seen.indexOf(err) === -1; err = err.cause) {
+        seen.push(err);
+        for (const field of ['message', 'stack']) {
+          if (typeof err[field] === 'string') err[field] = clean(err[field]);
+        }
+      }
+      throw error;
+    }
+  }
+
   private async sendJson(method: 'POST' | 'DELETE', endpoint: string, body: Record<string, any>) {
-    const res = await fetch(this.buildUrl(endpoint, {}), {
+    return this.request(this.buildUrl(endpoint, {}), {
       method,
       headers: {
         'Content-Type': 'application/json',
       },
       body: JSON.stringify(body),
     });
-    return res.json();
   }
 
   public async specs(params: SpecsInput) {
-    const res = await fetch(this.buildUrl('specs', { ...params }));
-    return res.json();
+    return this.request(this.buildUrl('specs', { ...params }));
   }
 
   public async marketvalue(params: MarketValueInput) {
-    const res = await fetch(this.buildUrl('v2/marketvalue', { ...params }));
-    return res.json();
+    return this.request(this.buildUrl('v2/marketvalue', { ...params }));
   }
 
   public async history(params: HistoryInput) {
-    const res = await fetch(this.buildUrl('history', { ...params }));
-    return res.json();
+    return this.request(this.buildUrl('history', { ...params }));
   }
 
   public async recalls(params: RecallsInput) {
-    const res = await fetch(this.buildUrl('v1/recalls', { ...params }));
-    return res.json();
+    return this.request(this.buildUrl('v1/recalls', { ...params }));
   }
 
   public async recallsYmm(params: RecallsYmmInput) {
-    const res = await fetch(this.buildUrl('v1/recalls-ymm', { ...params }));
-    return res.json();
+    return this.request(this.buildUrl('v1/recalls-ymm', { ...params }));
   }
 
   public async recallsByYmm(params: RecallsYmmInput) {
@@ -98,34 +116,29 @@ export class CarsXE {
     if (params.csv !== undefined) body.csv = params.csv;
     if (params.csvUrl !== undefined) body.csvUrl = params.csvUrl;
     if (params.webhookUrl !== undefined) body.webhookUrl = params.webhookUrl;
-    const res = await fetch(url.toString(), {
+    return this.request(url.toString(), {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
       },
       body: JSON.stringify(body),
     });
-    return res.json();
   }
 
   public async recallsBatchStatus(params: RecallsBatchIdInput) {
-    const res = await fetch(this.buildUrl('v1/recalls-batch/status', { ...params }));
-    return res.json();
+    return this.request(this.buildUrl('v1/recalls-batch/status', { ...params }));
   }
 
   public async recallsBatchResults(params: RecallsBatchIdInput) {
-    const res = await fetch(this.buildUrl('v1/recalls-batch/results', { ...params }));
-    return res.json();
+    return this.request(this.buildUrl('v1/recalls-batch/results', { ...params }));
   }
 
-  public async recallsBatchDownload(params: RecallsBatchIdInput) {
-    const res = await fetch(this.buildUrl('v1/recalls-batch/download', { ...params }));
-    return res.text();
+  public async recallsBatchDownload(params: RecallsBatchIdInput): Promise<string> {
+    return this.request(this.buildUrl('v1/recalls-batch/download', { ...params }), undefined, 'text');
   }
 
   public async recallsCampaigns(params: RecallsCampaignsInput) {
-    const res = await fetch(this.buildUrl('v1/recalls-campaigns', { ...params }));
-    return res.json();
+    return this.request(this.buildUrl('v1/recalls-campaigns', { ...params }));
   }
 
   public async recallsCampaignsBulk(params: RecallsCampaignsBulkInput) {
@@ -133,8 +146,7 @@ export class CarsXE {
   }
 
   public async vehicleDimensions(params: VehicleDimensionsInput) {
-    const res = await fetch(this.buildUrl('v1/vehicle/dimensions', { ...params }));
-    return res.json();
+    return this.request(this.buildUrl('v1/vehicle/dimensions', { ...params }));
   }
 
   public async vehicleClassify(params: VehicleClassifyInput) {
@@ -142,8 +154,7 @@ export class CarsXE {
   }
 
   public async vehicleTco(params: VehicleTcoInput) {
-    const res = await fetch(this.buildUrl('v1/vehicle/tco', { ...params }));
-    return res.json();
+    return this.request(this.buildUrl('v1/vehicle/tco', { ...params }));
   }
 
   public async collateralScore(params: CollateralScoreInput) {
@@ -155,13 +166,11 @@ export class CarsXE {
   }
 
   public async collateralScoreBatchStatus(params: CollateralScoreBatchIdInput) {
-    const res = await fetch(this.buildUrl('v1/vehicle/collateral-score/batch', { ...params }));
-    return res.json();
+    return this.request(this.buildUrl('v1/vehicle/collateral-score/batch', { ...params }));
   }
 
   public async watchlist(params: WatchlistPageInput = {}) {
-    const res = await fetch(this.buildUrl('v1/watchlist', { ...params }));
-    return res.json();
+    return this.request(this.buildUrl('v1/watchlist', { ...params }));
   }
 
   public async watchlistRegister(params: WatchlistRegisterInput) {
@@ -173,8 +182,7 @@ export class CarsXE {
   }
 
   public async watchlistDashboard() {
-    const res = await fetch(this.buildUrl('v1/watchlist/dashboard', {}));
-    return res.json();
+    return this.request(this.buildUrl('v1/watchlist/dashboard', {}));
   }
 
   public async watchlistTest(params: VinInput) {
@@ -182,30 +190,26 @@ export class CarsXE {
   }
 
   public async watchlistEvents(params: WatchlistPageInput = {}) {
-    const res = await fetch(this.buildUrl('v1/watchlist/events', { ...params }));
-    return res.json();
+    return this.request(this.buildUrl('v1/watchlist/events', { ...params }));
   }
 
   public async internationalVinDecoder(params: VinInput) {
-    const res = await fetch(this.buildUrl('v1/international-vin-decoder', { ...params }));
-    return res.json();
+    return this.request(this.buildUrl('v1/international-vin-decoder', { ...params }));
   }
 
   public async platedecoder(params: PlateDecoderParams) {
-    const res = await fetch(this.buildUrl('v2/platedecoder', { ...params }));
-    return res.json();
+    return this.request(this.buildUrl('v2/platedecoder', { ...params }));
   }
 
   public async lienAndTheft(params: VinInput) {
-    const res = await fetch(this.buildUrl('v1/lien-theft', { ...params }));
-    return res.json();
+    return this.request(this.buildUrl('v1/lien-theft', { ...params }));
   }
 
   public async plateImageRecognition(params: PlateImageRecognitionInput) {
     const url = new URL(`${this.getBaseUrl()}/platerecognition`);
     url.searchParams.append('key', this.apiKey);
     url.searchParams.append('source', 'npm');
-    const res = await fetch(url.toString(), {
+    return this.request(url.toString(), {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -214,14 +218,13 @@ export class CarsXE {
         image: params.imageUrl,
       }),
     });
-    return res.json();
   }
 
   public async vinOcr(params: VinOcrInput) {
     const url = new URL(`${this.getBaseUrl()}/v1/vinocr`);
     url.searchParams.append('key', this.apiKey);
     url.searchParams.append('source', 'npm');
-    const res = await fetch(url.toString(), {
+    return this.request(url.toString(), {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -230,27 +233,22 @@ export class CarsXE {
         image: params.imageUrl,
       }),
     });
-    return res.json();
   }
 
   public async yearMakeModel(params: YearMakeModelInput) {
-    const res = await fetch(this.buildUrl('v1/ymm', { ...params }));
-    return res.json();
+    return this.request(this.buildUrl('v1/ymm', { ...params }));
   }
 
   public async ymmOptions(params: YmmOptionsInput = {}) {
-    const res = await fetch(this.buildUrl('v1/ymm-options', { ...params }));
-    return res.json();
+    return this.request(this.buildUrl('v1/ymm-options', { ...params }));
   }
 
   public async images(params: ImageInput) {
-    const res = await fetch(this.buildUrl('images', { ...params }));
-    return res.json();
+    return this.request(this.buildUrl('images', { ...params }));
   }
 
   public async obdcodesdecoder(params: ObdcodesdecoderInput) {
-    const res = await fetch(this.buildUrl('obdcodesdecoder', { ...params }));
-    return res.json();
+    return this.request(this.buildUrl('obdcodesdecoder', { ...params }));
   }
 }
 
