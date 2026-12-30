@@ -1,3 +1,8 @@
+export interface CarsXEOptions {
+  /** Time limit for each call, in milliseconds. Default: 600000 (10 minutes). Use 0 for no limit. */
+  timeout?: number;
+}
+
 // Input for VIN-based endpoints
 export type VinInput = {
   vin: string;

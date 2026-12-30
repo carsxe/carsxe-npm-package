@@ -66,6 +66,28 @@ const vehicle = await carsxe.specs({ vin });
 console.log(vehicle.input.vin);
 ```
 
+## Timeout
+
+Each call has a time limit of 10 minutes by default. This is longer than the API's own limit, so slow calls like `recallsBatchSubmit`, `recallsBatchDownload` and `collateralScoreBatchSubmit` can finish. To change it, pass `timeout` in milliseconds:
+
+```js
+const carsxe = new CarsXE('YOUR_API_KEY', { timeout: 30000 }); // 30 seconds
+```
+
+The limit covers the whole call, including reading the response. Use `0` for no limit. When a call takes too long, it rejects with an error named `TimeoutError`:
+
+```js
+try {
+  await carsxe.specs({ vin });
+} catch (error) {
+  if (error.name === 'TimeoutError') {
+    // The call took too long
+  }
+}
+```
+
+A timeout only stops the wait on your side. The API may still finish the request and bill it, so be careful when you retry. If you set a short limit, use a second client with a longer one for batch calls.
+
 ## Endpoints
 
 The CarsXE API provides the following endpoint:

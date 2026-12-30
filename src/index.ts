@@ -1,5 +1,6 @@
 import fetch, { RequestInit } from 'node-fetch';
 import {
+  CarsXEOptions,
   VinInput,
   HistoryInput,
   RecallsInput,
@@ -30,8 +31,21 @@ import {
 
 export const Greeter = (name: string) => `CarsXE API says hello ${name}!`;
 
+/** The API stops a request after 9 minutes (540s), so this never cuts off a call that can still succeed. */
+const DEFAULT_TIMEOUT_MS = 600_000;
+/** setTimeout fires at once for anything larger. */
+const MAX_TIMEOUT_MS = 2_147_483_647;
+
 export class CarsXE {
-  constructor(private apiKey: string) {}
+  private timeout: number;
+
+  constructor(private apiKey: string, options: CarsXEOptions = {}) {
+    const { timeout = DEFAULT_TIMEOUT_MS } = options;
+    if (typeof timeout !== 'number' || !(timeout >= 0 && timeout <= MAX_TIMEOUT_MS)) {
+      throw new RangeError(`timeout must be a number of milliseconds from 0 to ${MAX_TIMEOUT_MS}`);
+    }
+    this.timeout = timeout;
+  }
 
   private getBaseUrl() {
     return 'https://api.carsxe.com';
@@ -49,11 +63,43 @@ export class CarsXE {
     return url.toString();
   }
 
+  /**
+   * One deadline for the whole call, response body included. node-fetch's own `timeout` option is not used:
+   * it leaves the socket open when a body stalls, and its timer running when a body fails.
+   */
+  private async send(url: string, init: RequestInit | undefined, bodyType: 'json' | 'text'): Promise<any> {
+    const run = async (options?: RequestInit) => {
+      const res = await fetch(url, options);
+      return res[bodyType]();
+    };
+    const { timeout } = this;
+    if (!timeout) return run(init);
+
+    // Node 14 has no AbortController. The call still times out there, but the socket is not closed.
+    const controller = typeof AbortController === 'undefined' ? undefined : new AbortController();
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const deadline = new Promise<never>((_resolve, reject) => {
+      timer = setTimeout(() => {
+        const error = new Error(`CarsXE request timed out after ${timeout}ms`);
+        error.name = 'TimeoutError';
+        // Reject first, so the caller gets this error and not the AbortError.
+        reject(error);
+        controller?.abort();
+      }, timeout);
+    });
+    // The cast is needed because node-fetch v2 has its own, older AbortSignal type.
+    const signal = controller?.signal as RequestInit['signal'];
+    try {
+      return await Promise.race([run({ ...init, signal }), deadline]);
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
   /** Errors can hold the API key, in the full URL or in a quoted response body. Remove it before rethrowing. */
   private async request(url: string, init?: RequestInit, bodyType: 'json' | 'text' = 'json'): Promise<any> {
     try {
-      const res = await fetch(url, init);
-      return await res[bodyType]();
+      return await this.send(url, init, bodyType);
     } catch (error) {
       const key = this.apiKey;
       const encoded = new URLSearchParams({ key }).toString().slice('key='.length);

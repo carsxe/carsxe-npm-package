@@ -169,7 +169,7 @@ describe('CarsXE new endpoints', () => {
     expect(Object.fromEntries(url.searchParams)).toEqual({ key: 'TEST_KEY', source: 'npm', ...query });
     expect(init?.method ?? 'GET').toBe(method);
     if (body === undefined) {
-      expect(init).toBeUndefined();
+      expect(init.body).toBeUndefined();
     } else {
       expect(init.headers).toEqual({ 'Content-Type': 'application/json' });
       expect(JSON.parse(init.body)).toEqual(body);
