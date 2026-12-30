@@ -134,7 +134,9 @@ The CarsXE API provides the following endpoint:
 
 `collateralScoreBatchStatus` – Get collateral score batch progress and results by `batch_id`
 
-`watchlistRegister` – Monitor 1 to 25 VINs and get webhooks for recall and value changes (`vins[]`, `events[]`, `webhook_url`, optional `value_alert`, `metadata`). VIN Watchlist requires credit billing
+> **Note:** VIN Watchlist endpoints work only when VIN Watchlist is available (otherwise they return 404), and your account must be on credit billing (otherwise 403).
+
+`watchlistRegister` – Monitor 1 to 25 VINs and get webhooks for recall and value changes (`vins[]`, `events[]`, `webhook_url`, optional `value_alert`, `metadata`)
 
 `watchlistUnregister` – Stop monitoring 1 to 25 VINs (`vins[]`)
 
