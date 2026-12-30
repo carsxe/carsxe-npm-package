@@ -149,6 +149,9 @@ describe('CarsXE new endpoints', () => {
     ['watchlistDashboard', undefined, 'GET', 'v1/watchlist/dashboard', {}, undefined],
     ['watchlistTest', { vin }, 'POST', 'v1/watchlist/test', {}, { vin }],
     ['watchlistEvents', { limit: 5 }, 'GET', 'v1/watchlist/events', { limit: '5' }, undefined],
+    ['marketvalue', { vin, state: 'CA' }, 'GET', 'v2/marketvalue', { vin, state: 'CA' }, undefined],
+    ['marketvalueV1', { vin }, 'GET', 'marketvalue', { vin }, undefined],
+    ['marketvalueV1', { vin, format: 'json' }, 'GET', 'marketvalue', { vin, format: 'json' }, undefined],
     ['specs', { vin, intl: 'true' }, 'GET', 'specs', { vin, intl: 'true' }, undefined],
     ['history', { vin, lienTheft: 'true' }, 'GET', 'history', { vin, lienTheft: 'true' }, undefined],
     ['recalls', { vin, country: 'ca' }, 'GET', 'v1/recalls', { vin, country: 'ca' }, undefined],
@@ -174,6 +177,35 @@ describe('CarsXE new endpoints', () => {
       expect(init.headers).toEqual({ 'Content-Type': 'application/json' });
       expect(JSON.parse(init.body)).toEqual(body);
     }
+  });
+
+  describe.each(['xml', 'XML'] as const)('marketvalueV1 with format %s', (format) => {
+    const { Response } = jest.requireActual('node-fetch');
+
+    // The API sends XML as text/html, because Express does that for strings.
+    it('returns XML as text', async () => {
+      mockedFetch.mockResolvedValue(new Response('<vin/>', { headers: { 'Content-Type': 'text/html' } }));
+      await expect(carsxe.marketvalueV1({ vin, format })).resolves.toBe('<vin/>');
+      const url = new URL(lastUrl());
+      expect(url.pathname).toBe('/marketvalue');
+      expect(Object.fromEntries(url.searchParams)).toEqual({ key: 'TEST_KEY', source: 'npm', vin, format });
+    });
+
+    // The API sends JSON for errors, cached lookups and the sample VIN.
+    it.each([
+      [200, { vin, retail: 1000 }],
+      [401, { success: false, message: 'Missing API key' }],
+    ])('returns a JSON %i response as an object', async (status, body) => {
+      const headers = { 'Content-Type': 'application/json; charset=utf-8' };
+      mockedFetch.mockResolvedValue(new Response(JSON.stringify(body), { status, headers }));
+      await expect(carsxe.marketvalueV1({ vin, format })).resolves.toEqual(body);
+    });
+  });
+
+  it('marketvalueV1 without format xml rejects a body that is not JSON', async () => {
+    const { Response } = jest.requireActual('node-fetch');
+    mockedFetch.mockResolvedValue(new Response('<html>Bad gateway</html>', { status: 502 }));
+    await expect(carsxe.marketvalueV1({ vin })).rejects.toMatchObject({ type: 'invalid-json' });
   });
 
   it('vinOcr does not log the request URL or API key', async () => {

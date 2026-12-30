@@ -27,6 +27,12 @@ export type MarketValueInput = {
   condition?: 'excellent' | 'clean' | 'average' | 'rough';
 };
 
+// Input for the legacy v1 Market Value endpoint
+export type MarketValueV1Input = VinInput & {
+  // The API ignores the case
+  format?: 'json' | 'xml' | 'JSON' | 'XML';
+};
+
 export type SpecsInput = {
   vin: string;
   deepdata?: string;

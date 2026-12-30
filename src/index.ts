@@ -5,6 +5,7 @@ import {
   HistoryInput,
   RecallsInput,
   MarketValueInput,
+  MarketValueV1Input,
   SpecsInput,
   PlateDecoderParams,
   ImageInput,
@@ -35,6 +36,9 @@ export const Greeter = (name: string) => `CarsXE API says hello ${name}!`;
 const DEFAULT_TIMEOUT_MS = 600_000;
 /** setTimeout fires at once for anything larger. */
 const MAX_TIMEOUT_MS = 2_147_483_647;
+
+/** 'json-or-text' parses the body as JSON, and returns it as text when it is not JSON. */
+type BodyType = 'json' | 'text' | 'json-or-text';
 
 export class CarsXE {
   private timeout: number;
@@ -67,10 +71,16 @@ export class CarsXE {
    * One deadline for the whole call, response body included. node-fetch's own `timeout` option is not used:
    * it leaves the socket open when a body stalls, and its timer running when a body fails.
    */
-  private async send(url: string, init: RequestInit | undefined, bodyType: 'json' | 'text'): Promise<any> {
+  private async send(url: string, init: RequestInit | undefined, bodyType: BodyType): Promise<any> {
     const run = async (options?: RequestInit) => {
       const res = await fetch(url, options);
-      return res[bodyType]();
+      if (bodyType !== 'json-or-text') return res[bodyType]();
+      const text = await res.text();
+      try {
+        return JSON.parse(text);
+      } catch {
+        return text;
+      }
     };
     const { timeout } = this;
     if (!timeout) return run(init);
@@ -97,7 +107,7 @@ export class CarsXE {
   }
 
   /** Errors can hold the API key, in the full URL or in a quoted response body. Remove it before rethrowing. */
-  private async request(url: string, init?: RequestInit, bodyType: 'json' | 'text' = 'json'): Promise<any> {
+  private async request(url: string, init?: RequestInit, bodyType: BodyType = 'json'): Promise<any> {
     try {
       return await this.send(url, init, bodyType);
     } catch (error) {
@@ -135,6 +145,14 @@ export class CarsXE {
 
   public async marketvalue(params: MarketValueInput) {
     return this.request(this.buildUrl('v2/marketvalue', { ...params }));
+  }
+
+  /** Legacy v1 endpoint. Use `marketvalue` (v2) for new code. With `format: 'xml'` it returns XML as text. */
+  public async marketvalueV1(params: MarketValueV1Input) {
+    // The API ignores the case of `format`. It still answers with JSON for errors and cached lookups, and sends XML
+    // as text/html, so the body decides how it is parsed. Without `xml`, a body that is not JSON is an error.
+    const bodyType = String(params.format).toLowerCase() === 'xml' ? 'json-or-text' : 'json';
+    return this.request(this.buildUrl('marketvalue', { ...params }), undefined, bodyType);
   }
 
   public async history(params: HistoryInput) {

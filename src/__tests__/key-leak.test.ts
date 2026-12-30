@@ -79,6 +79,7 @@ describe('API key does not leak', () => {
   ];
   const calls: [string, (carsxe: CarsXE) => Promise<any>][] = [
     ['GET', (carsxe) => carsxe.specs({ vin: VIN })],
+    ['GET marketvalueV1', (carsxe) => carsxe.marketvalueV1({ vin: VIN })],
     ['POST', (carsxe) => carsxe.vinOcr({ imageUrl: 'https://example.com/vin.jpg' })],
   ];
 

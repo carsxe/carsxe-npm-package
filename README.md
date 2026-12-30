@@ -100,6 +100,8 @@ The CarsXE API provides the following endpoint:
 
 `marketvalue` – Estimate vehicle market value based on VIN (optional: `state`, `mileage`, `condition`) ([Vehicle Market Value](https://carsxe.com/vehicle-market-value))
 
+`marketvalueV1` – Legacy v1 market value (`vin`, optional `format`). Use `marketvalue` (v2) for new code. See [Legacy market value (v1)](#legacy-market-value-v1)
+
 `history` – Retrieve vehicle history (ownership, accidents, etc.; optional `lienTheft: 'true'` adds lien and theft results) ([Vehicle History](https://carsxe.com/vehicle-history))
 
 `images` – Fetch images by make, model, year, trim ([Vehicle Images](https://carsxe.com/vehicle-images))
@@ -243,6 +245,18 @@ const obd = await carsxe.obdcodesdecoder({ code: 'P0115' });
 
 // Lien and Theft Check
 const lienTheft = await carsxe.lienAndTheft({ vin: '2C3CDXFG1FH762860' });
+```
+
+### Legacy market value (v1)
+
+`marketvalueV1` calls the legacy v1 endpoint (`GET /marketvalue`). It still works for existing integrations. For new code, use `marketvalue` (v2), which also supports `state`, `mileage` and `condition`.
+
+> **Version note:** `marketvalueV1` needs the next `carsxe-api` release after 2.0.1.
+
+Required: `vin`. Optional: `format` (`'json'` by default). With `format: 'xml'`, the method returns XML as text. The API can still answer with JSON, for example for errors and cached lookups. The method returns that as an object.
+
+```js
+const valueV1 = await carsxe.marketvalueV1({ vin: 'WBAFR7C57CC811956' });
 ```
 
 In these examples, each endpoint method is called with the necessary parameters, and the results are returned through a callback function. The callback function receives two arguments: an error object (if an error occurred) and the data returned by the endpoint. The data can then be used in your code as needed.
