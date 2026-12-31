@@ -253,7 +253,7 @@ const lienTheft = await carsxe.lienAndTheft({ vin: '2C3CDXFG1FH762860' });
 
 `marketvalueV1` calls the legacy v1 endpoint (`GET /marketvalue`). It still works for existing integrations. For new code, use `marketvalue` (v2), which also supports `state`, `mileage` and `condition`.
 
-> **Version note:** `marketvalueV1` needs the next `carsxe-api` release after 2.0.1.
+> **Note:** `marketvalueV1` is not in every release. To upgrade to the newest release, run `npm install carsxe-api@latest`. If it is still missing, it is not published yet.
 
 Required: `vin`. Optional: `format` (`'json'` by default). With `format: 'xml'`, the method returns XML as text. The API can still answer with JSON, for example for errors and cached lookups. The method returns that as an object.
 
