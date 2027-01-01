@@ -102,7 +102,7 @@ The CarsXE API provides the following endpoint:
 
 `marketvalueV1` – Legacy v1 market value (`vin`, optional `format`). Use `marketvalue` (v2) for new code. See [Legacy market value (v1)](#legacy-market-value-v1)
 
-`history` – Retrieve vehicle history (ownership, accidents, etc.; optional `lienTheft: 'true'` adds lien and theft results) ([Vehicle History](https://carsxe.com/vehicle-history))
+`history` – Retrieve vehicle history (title records, accidents, etc.; optional `lienTheft: 'true'` adds lien and theft results) ([Vehicle History](https://carsxe.com/vehicle-history))
 
 `images` – Fetch images by make, model, year, trim ([Vehicle Images](https://carsxe.com/vehicle-images))
 
